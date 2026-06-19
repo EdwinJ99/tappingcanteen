@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String    @id @default(cuid())
+  name     String?
+  email    String    @unique
+  password String
+  role     Role      @default(OPERATOR)
+  kantinId Int?
+  Noreg    String?
+  accounts Account[]
+  sessions Session[]
+  kantin   Kantin?   @relation(fields: [kantinId], references: [id])
+}
+
+model Employee {
+  id        String      @id @default(cuid())
+  idCard    String      @unique
+  noreg     String      @unique
+  nama      String
+  divisi    String
+  areaKerja String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  transaksi Transaksi[]
+}
+
+model Kantin {
+  id        Int         @id @default(autoincrement())
+  nama      String
+  area      String
+  createdAt DateTime    @default(now())
+  transaksi Transaksi[]
+  operators User[]
+}
+
+model Transaksi {
+  id         Int      @id @default(autoincrement())
+  employeeId String
+  kantinId   Int
+  tanggal    DateTime @db.Date
+  waktu      DateTime @db.Time(6)
+  createdAt  DateTime @default(now()) @db.Date
+  noreg      String?
+  nama       String?
+  divisi     String?
+  employee   Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  kantin     Kantin   @relation(fields: [kantinId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, tanggal])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MasterKuota {
+  id        Int      @id @default(autoincrement())
+  hari      String   @unique
+  jumlah    Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model OrderHarian {
+  id         Int      @id @default(autoincrement())
+  tanggal    String   @unique
+  totalOrder Int
+  updatedAt  DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  OPERATOR
+  MANAGEMENT
+}
+
+enum ShiftMakan {
+  PAGI
+  SETENGAH_HARI
+  MALAM
+}

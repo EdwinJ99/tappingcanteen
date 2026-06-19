@@ -1,0 +1,295 @@
+"use client";
+
+import type { AppRole } from "@/lib/roles";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+
+type SidebarProps = {
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onToggleCollapse: () => void;
+  onCloseMobile: () => void;
+};
+
+type MenuItem = {
+  label: string;
+  href: string;
+  icon: React.ReactNode;
+  roles?: AppRole[];
+};
+
+const menuItems: MenuItem[] = [
+  {
+    label: "Home",
+    href: "/",
+    icon: (
+      <svg
+        className="fill-current"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M3 10L12 3L21 10V20C21 20.55 20.55 21 20 21H15C14.45 21 14 20.55 14 20V16C14 15.45 13.55 15 13 15H11C10.45 15 10 15.45 10 16V20C10 20.55 9.55 21 9 21H4C3.45 21 3 20.55 3 20V10Z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+
+  {
+    label: "Tapping",
+    href: "/tapping", // Sesuaikan dengan href halaman operator kamu
+    roles: ["OPERATOR"],
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {/* Bentuk ID Card Tegak (Vertikal) */}
+        <rect width="12" height="16" x="6" y="5" rx="2" />
+        
+        {/* Detail Pengait/Lubang Gantungan Tali di Atas Kartu */}
+        <path d="M11 5h2" />
+
+        {/* Gelombang Sinyal Tapping di Samping Kanan Kartu */}
+        <path d="M20 9a3.5 3.5 0 0 1 0 6" />
+        <path d="M22 6a7.5 7.5 0 0 1 0 12" />
+      </svg>
+    ),
+  },
+
+  {
+    label: "Laporan Transaksi",
+    href: "/report", // Pastikan route ini sesuai dengan folder yang kamu buat
+    roles: ["OPERATOR"], // Biasanya laporan hanya diakses oleh Admin
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M18 20V10" />
+        <path d="M12 20V4" />
+        <path d="M6 20v-6" />
+      </svg>
+    ),
+  },
+
+  // {
+  //   label: "Kuota Order",
+  //   href: "/masterkuota", // Sesuaikan dengan href halaman operator kamu
+  //   roles: ["OPERATOR"],
+  //   icon: (
+  //     <svg
+  //       viewBox="0 0 24 24"
+  //       className="h-5 w-5"
+  //       fill="none"
+  //       stroke="currentColor"
+  //       strokeWidth="1.8"
+  //       strokeLinecap="round"
+  //       strokeLinejoin="round"
+  //     >
+  //       {/* Bentuk ID Card Tegak (Vertikal) */}
+  //       <rect width="12" height="16" x="6" y="5" rx="2" />
+        
+  //       {/* Detail Pengait/Lubang Gantungan Tali di Atas Kartu */}
+  //       <path d="M11 5h2" />
+
+  //       {/* Gelombang Sinyal Tapping di Samping Kanan Kartu */}
+  //       <path d="M20 9a3.5 3.5 0 0 1 0 6" />
+  //       <path d="M22 6a7.5 7.5 0 0 1 0 12" />
+  //     </svg>
+  //   ),
+  // },
+
+  {
+    label: "Users",
+    href: "/users",
+    roles: ["ADMIN"],
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      >
+        <path d="M16 19a4 4 0 0 0-8 0" />
+        <circle cx="12" cy="9" r="3" />
+        <path d="M19 19a3 3 0 0 0-2.2-2.88" />
+        <path d="M17 7.5a2.5 2.5 0 0 1 0 5" />
+      </svg>
+    ),
+  },
+];
+
+export default function Sidebar({
+  collapsed,
+  mobileOpen,
+  onToggleCollapse,
+  onCloseMobile,
+}: SidebarProps) {
+  const mounted = useMounted();
+  const pathname = usePathname();
+  const { data: session } = useSession();
+
+  const userRole = mounted
+    ? (session?.user?.role as AppRole | undefined)
+    : undefined;
+  const visibleMenuItems = menuItems.filter(
+    (item) => !item.roles || (userRole && item.roles.includes(userRole))
+  );
+
+  return (
+    <>
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-72 border-r border-white/10 bg-white text-red-600 transition-transform duration-300 md:z-40 md:translate-x-0 ${
+          collapsed ? "md:w-20" : "md:w-72"
+        } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
+      >
+        <div className="flex h-full flex-col">
+          <div
+            className={`flex items-center px-3 py-5 ${
+              collapsed ? "justify-center py-2" : "justify-between py-3"
+            }`}
+          >
+            <div
+              className={`overflow-hidden transition-all duration-300 ml-2 ${
+                collapsed ? "w-0 opacity-0 md:hidden" : "w-auto opacity-100"
+              }`}
+            >
+              <p className="text-3xl font-semibold">TOYOTA</p>
+              <span className="text-slate-500"> HR Division</span>
+            </div>
+
+            {/* CLOSE BUTTON */}
+            <div className="flex items-center">
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                className="hidden rounded-lg border border-slate-300/70 p-1.5 text-slate-500 transition hover:border-[#049f57] hover:text-[#049f57] md:inline-flex"
+                aria-label="Toggle sidebar"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                className="rounded-lg border border-slate-300/70 p-1.5 text-slate-500 transition hover:border-[#049f57] hover:text-[#049f57] md:hidden"
+                aria-label="Close sidebar"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          {/* MENU ITEMS */}
+          <nav className="flex-1 space-y-2 p-3">
+            {visibleMenuItems.map((item) => {
+              const isActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onCloseMobile}
+                  className={`group flex items-center gap-3 rounded-xl px-3 py-3 transition ${
+                    isActive
+                      ? "bg-[#d9fcf3] text-slate-500"
+                      : "text-slate-500 hover:bg-black/5 hover:text-slate-500"
+                  } ${collapsed ? "md:justify-center" : ""}`}
+                >
+                  <span
+                    className={
+                      isActive
+                        ? "text-slate-500"
+                        : "text-slate-400 group-hover:text-slate-500"
+                    }
+                  >
+                    {item.icon}
+                  </span>
+                  <span
+                    className={`text-md font-medium ${
+                      collapsed ? "md:hidden" : ""
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div
+            className={`border-t border-white/10 p-4 text-xs text-slate-400 ${
+              collapsed ? "md:text-center" : ""
+            }`}
+          >
+            {collapsed ? "v1" : "Dashboard v1.0"}
+          </div>
+        </div>
+      </aside>
+
+      {mobileOpen && (
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[1px] md:hidden"
+          aria-label="Close sidebar overlay"
+        />
+      )}
+    </>
+  );
+}
+
+function useMounted() {
+  return useSyncExternalStore(
+    subscribeToMount,
+    getClientSnapshot,
+    getServerSnapshot
+  );
+}
+
+function subscribeToMount() {
+  return () => {};
+}
+
+function getClientSnapshot() {
+  return true;
+}
+
+function getServerSnapshot() {
+  return false;
+}
